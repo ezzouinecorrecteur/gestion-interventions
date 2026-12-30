@@ -1,0 +1,155 @@
+
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gestion des interventions</title>
+<style>
+*{box-sizing:border-box}
+body{font-family:Arial,sans-serif;background:#f2f5fa;margin:0;color:#172554}
+header{background:#172554;color:white;padding:22px 16px;text-align:center}
+header h2{margin:0 0 8px}
+main{max-width:650px;margin:auto;padding:15px}
+.card{background:white;padding:17px;border-radius:14px;margin:13px 0;box-shadow:0 2px 9px #0001}
+h3{margin-top:0;color:#1d4ed8}
+input,select,button{width:100%;padding:12px;margin:6px 0;border-radius:8px;border:1px solid #ccd5e1;font-size:16px}
+button{background:#1d4ed8;color:white;border:0;font-weight:bold}
+button.secondary{background:#475569}
+button.danger{background:#dc2626}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stat{background:#eff6ff;padding:14px;border-radius:10px;text-align:center}
+.stat strong{display:block;font-size:21px;margin-top:8px}
+.item{border-bottom:1px solid #eee;padding:10px 0}
+.small{font-size:13px;color:#64748b}
+</style>
+</head>
+<body>
+<header>
+<h2>Gestion des interventions</h2>
+<div>Prof Ezzouine Mohamed</div>
+</header>
+<main>
+<div class="card">
+<label>اللغة / Langue</label>
+<select id="lang" onchange="language()">
+<option value="ar">العربية</option>
+<option value="fr">Français</option>
+</select>
+</div>
+
+<div class="stats">
+<div class="stat"><span id="hoursLabel">مجموع الساعات</span><strong id="totalHours">0</strong></div>
+<div class="stat"><span id="moneyLabel">المستحقات (DH)</span><strong id="totalMoney">0</strong></div>
+</div>
+
+<div class="card">
+<h3 id="orgTitle">إضافة مؤسسة</h3>
+<input id="orgName" placeholder="اسم المؤسسة">
+<input id="orgRate" type="number" min="0" step="0.01" placeholder="سعر الساعة بالدرهم">
+<button onclick="addOrg()" id="addOrgBtn">إضافة المؤسسة</button>
+<div id="orgList"></div>
+</div>
+
+<div class="card">
+<h3 id="entryTitle">تسجيل حصة عمل</h3>
+<label id="orgLabel">المؤسسة</label>
+<select id="orgSelect"></select>
+<label id="dateLabel">التاريخ</label>
+<input type="date" id="workDate">
+<label id="durationLabel">عدد الساعات</label>
+<input type="number" id="workHours" min="0.01" step="0.01" placeholder="مثال: 1.5">
+<button onclick="addWork()" id="addWorkBtn">تسجيل الحصة</button>
+</div>
+
+<div class="card">
+<h3 id="reportTitle">سجل التدخلات</h3>
+<input type="month" id="monthFilter" onchange="render()">
+<div id="records"></div>
+<button class="secondary" onclick="exportCSV()" id="exportBtn">تصدير Excel (CSV)</button>
+</div>
+</main>
+
+<script>
+let orgs=JSON.parse(localStorage.getItem("orgs")||"[]");
+let works=JSON.parse(localStorage.getItem("works")||"[]");
+let lang="ar";
+
+const $=id=>document.getElementById(id);
+const save=()=>{
+localStorage.setItem("orgs",JSON.stringify(orgs));
+localStorage.setItem("works",JSON.stringify(works));
+};
+
+$("workDate").value=new Date().toISOString().slice(0,10);
+$("monthFilter").value=new Date().toISOString().slice(0,7);
+
+function addOrg(){
+let name=$("orgName").value.trim();
+let rate=Number($("orgRate").value);
+if(!name||!Number.isFinite(rate)||rate<=0){
+alert(lang==="ar"?"أدخل اسم المؤسسة وسعراً صحيحاً":"Entrez un nom et un tarif valide");return;
+}
+orgs.push({id:Date.now(),name,rate});
+$("orgName").value="";
+$("orgRate").value="";
+save();render();
+}
+function addWork(){
+let org=orgs.find(o=>o.id===Number($("orgSelect").value));
+let date=$("workDate").value;
+let hours=Number($("workHours").value);
+if(!org||!date||!Number.isFinite(hours)||hours<=0){
+alert(lang==="ar"?"أكمل البيانات بشكل صحيح":"Complétez les champs correctement");return;
+}
+works.push({id:Date.now(),orgId:org.id,orgName:org.name,rate:org.rate,date,hours,amount:hours*org.rate});
+$("workHours").value="";
+save();render();
+}
+function removeWork(id){
+if(!confirm(lang==="ar"?"حذف هذه الحصة؟":"Supprimer cette séance ?"))return;
+works=works.filter(w=>w.id!==id);save();render();
+}
+function removeOrg(id){
+if(works.some(w=>w.orgId===id)){
+alert(lang==="ar"?"لا يمكن حذف مؤسسة لها حصص مسجلة":"Impossible : cette institution possède des séances");return;
+}
+orgs=orgs.filter(o=>o.id!==id);save();render();
+}
+function language(){
+lang=$("lang").value;
+document.documentElement.lang=lang;
+document.documentElement.dir=lang==="ar"?"rtl":"ltr";
+const t={
+ar:["مجموع الساعات","المستحقات (DH)","إضافة مؤسسة","إضافة المؤسسة","تسجيل حصة عمل","المؤسسة","التاريخ","عدد الساعات","تسجيل الحصة","سجل التدخلات","تصدير Excel (CSV)"],
+fr:["Total des heures","Montant dû (DH)","Ajouter un établissement","Ajouter","Enregistrer une séance","Établissement","Date","Nombre d'heures","Enregistrer","Historique des interventions","Exporter Excel (CSV)"]
+}[lang];
+["hoursLabel","moneyLabel","orgTitle","addOrgBtn","entryTitle","orgLabel","dateLabel","durationLabel","addWorkBtn","reportTitle","exportBtn"].forEach((id,i)=>$(id).textContent=t[i]);
+render();
+}
+function render(){
+$("orgSelect").innerHTML=orgs.map(o=>`<option value="${o.id}">${safe(o.name)} — ${o.rate} DH/h</option>`).join("");
+$("orgList").innerHTML=orgs.map(o=>`<div class="item">${safe(o.name)} — ${o.rate} DH/h <button class="danger" onclick="removeOrg(${o.id})">${lang==="ar"?"حذف":"Supprimer"}</button></div>`).join("");
+let month=$("monthFilter").value;
+let list=works.filter(w=>!month||w.date.startsWith(month));
+let hours=list.reduce((s,w)=>s+w.hours,0);
+let money=list.reduce((s,w)=>s+w.amount,0);
+$("totalHours").textContent=hours.toLocaleString("fr-FR");
+$("totalMoney").textContent=money.toLocaleString("fr-FR",{minimumFractionDigits:2});
+$("records").innerHTML=list.slice().reverse().map(w=>`<div class="item"><b>${safe(w.orgName)}</b><br><span class="small">${w.date} | ${w.hours} h × ${w.rate} DH</span><br><b>${w.amount.toFixed(2)} DH</b><button class="danger" onclick="removeWork(${w.id})">${lang==="ar"?"حذف":"Supprimer"}</button></div>`).join("")||(lang==="ar"?"لا توجد حصص مسجلة":"Aucune séance enregistrée");
+}
+function safe(s){
+return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+function exportCSV(){
+let rows=[["Date","Etablissement","Heures","Tarif DH","Montant DH"],...works.map(w=>[w.date,w.orgName,w.hours,w.rate,w.amount])];
+let csv="\uFEFF"+rows.map(r=>r.map(x=>'"'+String(x).replace(/"/g,'""')+'"').join(";")).join("\n");
+let a=document.createElement("a");
+a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));
+a.download="interventions.csv";a.click();
+URL.revokeObjectURL(a.href);
+}
+render();
+</script>
+</body>
+</html>
