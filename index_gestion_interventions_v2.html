@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gestion des interventions — Prof Ezzouine Mohamed</title>
+<style>
+:root{--navy:#172554;--blue:#1d4ed8;--bg:#f3f6fb;--muted:#64748b;--line:#e2e8f0;--green:#15803d;--red:#b91c1c}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font-family:Arial,Tahoma,sans-serif;color:#172033}
+header{background:linear-gradient(120deg,#172554,#1d4ed8);color:white;padding:20px 16px;text-align:center}
+header h1{font-size:22px;margin:0 0 7px}header p{margin:0;color:#dbeafe}
+main{max-width:1000px;margin:18px auto;padding:0 13px}
+.card{background:white;border:1px solid var(--line);border-radius:14px;padding:16px;margin:13px 0;box-shadow:0 3px 12px #0f172a0a}
+h2{font-size:18px;margin:0 0 13px;color:var(--blue)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:11px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;margin:12px 0}
+.stat{background:#eff6ff;border-radius:12px;padding:13px;text-align:center}.stat span{font-size:13px;color:#475569}.stat strong{display:block;font-size:22px;margin-top:7px;color:var(--navy)}
+label{display:block;font-size:13px;font-weight:bold;margin:7px 0 5px}
+input,select,button{font:inherit;width:100%;padding:11px;border:1px solid #cbd5e1;border-radius:8px;background:white}
+button{border:0;background:var(--blue);color:white;font-weight:bold;cursor:pointer;margin-top:9px}
+button.secondary{background:#475569}button.danger{background:var(--red)}button.light{background:#e2e8f0;color:#172033}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.row>*{flex:1}
+.item{padding:11px 0;border-bottom:1px solid var(--line)}.item:last-child{border:0}
+.small{font-size:12px;color:var(--muted)}.tag{display:inline-block;background:#dbeafe;color:#1e40af;padding:4px 8px;border-radius:20px;font-size:12px}
+.hidden{display:none!important}.notice{background:#fff7ed;border:1px solid #fed7aa;color:#9a3412;padding:10px;border-radius:9px;font-size:13px;line-height:1.6}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap}.toolbar button{width:auto;min-width:110px}
+table{width:100%;border-collapse:collapse;font-size:13px;min-width:600px}th,td{padding:9px;border-bottom:1px solid var(--line);text-align:start}th{background:#eff6ff;color:#1e3a8a}
+.tablewrap{overflow:auto}.muted{color:var(--muted)}.roleline{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+footer{text-align:center;color:var(--muted);font-size:12px;padding:18px}
+@media(max-width:560px){header h1{font-size:19px}.card{padding:13px}.toolbar button{flex:1}}
+</style>
+</head>
+<body>
+<header>
+ <h1 id="appTitle">تدبير حصص التدريس والتدخلات</h1>
+ <p>Prof Ezzouine Mohamed</p>
+</header>
+<main>
+ <section class="card">
+  <div class="grid">
+   <div><label id="langLabel">اللغة / Langue</label><select id="lang" onchange="setLanguage(this.value)"><option value="ar">العربية</option><option value="fr">Français</option></select></div>
+   <div><label id="roleLabel">نوع الحساب / Profil</label><select id="role" onchange="setRole(this.value)"><option value="admin">المدير / Administrateur</option><option value="teacher">الأستاذ / Enseignant</option></select></div>
+  </div>
+  <p class="notice" id="demoNotice">تنبيه: هذه نسخة أولية تعمل محلياً على هذا الجهاز. اختيار الدور هنا للتجربة فقط، وليس نظام تسجيل دخول آمناً. لتفعيل حسابات حقيقية وصلاحيات منفصلة بين أجهزة متعددة، نحتاج إلى قاعدة بيانات وخادم خلفي.</p>
+ </section>
+
+ <section class="stats">
+  <div class="stat"><span id="sHours">مجموع الساعات</span><strong id="totalHours">0</strong></div>
+  <div class="stat"><span id="sSessions">عدد الحصص</span><strong id="totalSessions">0</strong></div>
+  <div class="stat"><span id="sGross">المبلغ الإجمالي</span><strong id="totalGross">0 DH</strong></div>
+  <div class="stat"><span id="sNet">الصافي بعد النسبة</span><strong id="totalNet">0 DH</strong></div>
+ </section>
+
+ <section class="card" id="orgCard">
+  <h2 id="orgHeading">إعداد المؤسسات</h2>
+  <div class="grid">
+   <div><label id="orgNameLabel">اسم المؤسسة</label><input id="orgName" placeholder="مثال: مؤسسة النور"></div>
+   <div><label id="levelLabel">المستوى</label><select id="orgLevel">
+    <option value="1AC">1AC</option><option value="2AC">2AC</option><option value="3AC">3AC</option>
+    <option value="TC">TC</option><option value="1BAC">1BAC</option><option value="2BAC">2BAC</option>
+   </select></div>
+   <div><label id="rateLabel">سعر الساعة (DH)</label><input id="orgRate" type="number" min="0" step="0.01" placeholder="مثال: 100"></div>
+   <div><label id="percentLabel">النسبة المئوية (%)</label><input id="orgPercent" type="number" min="0" max="100" step="0.1" value="0" placeholder="مثال: 20"></div>
+  </div>
+  <button id="saveOrgBtn" onclick="addOrg()">إضافة المؤسسة</button>
+  <div id="orgList"></div>
+ </section>
+
+ <section class="card">
+  <h2 id="entryHeading">تسجيل حصة جديدة</h2>
+  <div class="grid">
+   <div><label id="chooseOrgLabel">المؤسسة</label><select id="workOrg"></select></div>
+   <div><label id="dateLabel">التاريخ</label><input type="date" id="workDate"></div>
+   <div><label id="hoursLabel">عدد الساعات</label><input type="number" id="workHours" min="0.01" step="0.25" placeholder="مثال: 2"></div>
+   <div><label id="sessionsLabel">عدد الحصص</label><input type="number" id="workSessions" min="1" step="1" value="1"></div>
+   <div><label id="overrideLabel">النسبة الخاصة بهذه الحصة (%) — اختياري</label><input type="number" id="workPercent" min="0" max="100" step="0.1" placeholder="اتركه فارغاً لاعتماد نسبة المؤسسة"></div>
+   <div><label id="noteLabel">ملاحظة</label><input id="workNote" placeholder="اختياري"></div>
+  </div>
+  <p class="small" id="calcHint">يتم احتساب الإجمالي = الساعات × سعر الساعة، ثم خصم النسبة المحددة.</p>
+  <button id="addWorkBtn" onclick="addWork()">تسجيل الحصة</button>
+ </section>
+
+ <section class="card">
+  <div class="roleline"><h2 id="historyHeading">سجل الحصص</h2><span class="tag" id="recordsCount">0</span></div>
+  <div class="grid">
+   <div><label id="monthLabel">تصفية حسب الشهر</label><input type="month" id="monthFilter" onchange="render()"></div>
+   <div><label id="filterLevelLabel">تصفية حسب المستوى</label><select id="levelFilter" onchange="render()"><option value="">الكل</option><option>1AC</option><option>2AC</option><option>3AC</option><option>TC</option><option>1BAC</option><option>2BAC</option></select></div>
+  </div>
+  <div class="tablewrap"><table><thead><tr>
+   <th id="thDate">التاريخ</th><th id="thOrg">المؤسسة</th><th id="thLevel">المستوى</th><th id="thSessions">الحصص</th><th id="thHours">الساعات</th><th id="thGross">الإجمالي</th><th id="thPercent">النسبة</th><th id="thNet">الصافي</th><th id="thAction">إجراء</th>
+  </tr></thead><tbody id="records"></tbody></table></div>
+  <div class="toolbar">
+   <button class="secondary" onclick="exportCSV()" id="exportBtn">تصدير Excel (CSV)</button>
+   <button class="light" onclick="backupData()" id="backupBtn">نسخة احتياطية</button>
+   <button class="light" onclick="document.getElementById('restoreFile').click()" id="restoreBtn">استرجاع نسخة</button>
+   <input class="hidden" id="restoreFile" type="file" accept="application/json" onchange="restoreData(event)">
+  </div>
+ </section>
+</main>
+<footer>Gestion des interventions — Prof Ezzouine Mohamed</footer>
+<script>
+const $=id=>document.getElementById(id);
+let orgs=JSON.parse(localStorage.getItem("gi_orgs_v2")||"[]");
+let works=JSON.parse(localStorage.getItem("gi_works_v2")||"[]");
+let lang=localStorage.getItem("gi_lang")||"ar";
+let role=localStorage.getItem("gi_role")||"admin";
+const today=()=>{const d=new Date();return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10)};
+$("workDate").value=today();$("monthFilter").value=today().slice(0,7);
+$("lang").value=lang;$("role").value=role;applyDirection();
+const tr={
+ar:{title:"تدبير حصص التدريس والتدخلات",hours:"مجموع الساعات",sessions:"عدد الحصص",gross:"المبلغ الإجمالي",net:"الصافي بعد النسبة",org:"إعداد المؤسسات",orgName:"اسم المؤسسة",level:"المستوى",rate:"سعر الساعة (DH)",percent:"النسبة المئوية (%)",addOrg:"إضافة المؤسسة",entry:"تسجيل حصة جديدة",choose:"المؤسسة",date:"التاريخ",workHours:"عدد الساعات",workSessions:"عدد الحصص",override:"النسبة الخاصة بهذه الحصة (%) — اختياري",note:"ملاحظة",addWork:"تسجيل الحصة",history:"سجل الحصص",month:"تصفية حسب الشهر",filterLevel:"تصفية حسب المستوى",export:"تصدير Excel (CSV)",backup:"نسخة احتياطية",restore:"استرجاع نسخة",empty:"لا توجد حصص مسجلة",delete:"حذف",all:"الكل",required:"يرجى ملء البيانات بشكل صحيح.",orgExists:"هذه المؤسسة مسجلة من قبل.",confirmDelete:"هل تريد حذف هذا السجل؟",confirmOrg:"هل تريد حذف المؤسسة؟",cannotDelete:"لا يمكن حذف مؤسسة مرتبطة بحصص مسجلة.",grossShort:"الإجمالي",netShort:"الصافي",admin:"المدير / Administrateur",teacher:"الأستاذ / Enseignant",demo:"تنبيه: هذه نسخة أولية تعمل محلياً على هذا الجهاز. اختيار الدور هنا للتجربة فقط، وليس نظام تسجيل دخول آمناً. لتفعيل حسابات حقيقية وصلاحيات منفصلة بين أجهزة متعددة، نحتاج إلى قاعدة بيانات وخادم خلفي.",hint:"يتم احتساب الإجمالي = الساعات × سعر الساعة، ثم خصم النسبة المحددة.",saved:"تم حفظ النسخة الاحتياطية.",restored:"تم استرجاع البيانات."},
+fr:{title:"Gestion des séances et interventions",hours:"Total des heures",sessions:"Nombre de séances",gross:"Montant brut",net:"Net après commission",org:"Gestion des établissements",orgName:"Nom de l'établissement",level:"Niveau",rate:"Tarif horaire (DH)",percent:"Pourcentage (%)",addOrg:"Ajouter l'établissement",entry:"Enregistrer une séance",choose:"Établissement",date:"Date",workHours:"Nombre d'heures",workSessions:"Nombre de séances",override:"Pourcentage pour cette séance (%) — facultatif",note:"Remarque",addWork:"Enregistrer",history:"Historique des séances",month:"Filtrer par mois",filterLevel:"Filtrer par niveau",export:"Exporter Excel (CSV)",backup:"Sauvegarder",restore:"Restaurer",empty:"Aucune séance enregistrée",delete:"Supprimer",all:"Tous",required:"Veuillez remplir correctement les champs.",orgExists:"Cet établissement existe déjà.",confirmDelete:"Supprimer cet enregistrement ?",confirmOrg:"Supprimer cet établissement ?",cannotDelete:"Impossible : cet établissement possède des séances.",grossShort:"Brut",netShort:"Net",admin:"Administrateur",teacher:"Enseignant",demo:"Attention : cette version fonctionne localement sur cet appareil. Le choix du rôle est une démonstration, pas une authentification sécurisée. Des comptes réels et des droits séparés entre appareils nécessitent une base de données et un serveur.",hint:"Brut = heures × tarif horaire, puis déduction du pourcentage.",saved:"Sauvegarde créée.",restored:"Données restaurées."}
+};
+function T(k){return tr[lang][k]||k}
+function applyDirection(){document.documentElement.lang=lang;document.documentElement.dir=lang==="ar"?"rtl":"ltr"}
+function setLanguage(v){lang=v;localStorage.setItem("gi_lang",v);applyDirection();render()}
+function setRole(v){role=v;localStorage.setItem("gi_role",v);render()}
+function save(){localStorage.setItem("gi_orgs_v2",JSON.stringify(orgs));localStorage.setItem("gi_works_v2",JSON.stringify(works))}
+function money(n){return Number(n||0).toLocaleString(lang==="ar"?"ar-MA":"fr-FR",{minimumFractionDigits:2,maximumFractionDigits:2})}
+function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function addOrg(){
+ const name=$("orgName").value.trim(),level=$("orgLevel").value,rate=Number($("orgRate").value),percent=Number($("orgPercent").value||0);
+ if(!name||!Number.isFinite(rate)||rate<=0||!Number.isFinite(percent)||percent<0||percent>100){alert(T("required"));return}
+ if(orgs.some(o=>o.name.toLowerCase()===name.toLowerCase()&&o.level===level)){alert(T("orgExists"));return}
+ orgs.push({id:Date.now(),name,level,rate,percent});save();$("orgName").value="";$("orgRate").value="";$("orgPercent").value="0";render()
+}
+function addWork(){
+ const org=orgs.find(o=>o.id===Number($("workOrg").value)),date=$("workDate").value,hours=Number($("workHours").value),sessions=Number($("workSessions").value);
+ const pRaw=$("workPercent").value,percent=pRaw===""?(org?.percent??0):Number(pRaw),note=$("workNote").value.trim();
+ if(!org||!date||!Number.isFinite(hours)||hours<=0||!Number.isInteger(sessions)||sessions<1||!Number.isFinite(percent)||percent<0||percent>100){alert(T("required"));return}
+ const gross=hours*org.rate,net=gross*(1-percent/100);
+ works.push({id:Date.now(),orgId:org.id,orgName:org.name,level:org.level,date,hours,sessions,rate:org.rate,percent,gross,net,note});
+ $("workHours").value="";$("workSessions").value="1";$("workPercent").value="";$("workNote").value="";
+ save();render()
+}
+function removeWork(id){if(!confirm(T("confirmDelete")))return;works=works.filter(w=>w.id!==id);save();render()}
+function removeOrg(id){if(works.some(w=>w.orgId===id)){alert(T("cannotDelete"));return}if(!confirm(T("confirmOrg")))return;orgs=orgs.filter(o=>o.id!==id);save();render()}
+function render(){
+ const isAdmin=role==="admin";
+ $("orgCard").classList.toggle("hidden",!isAdmin);
+ $("roleLabel").textContent=lang==="ar"?"نوع الحساب / Profil":"Profil";
+ $("role").options[0].text=T("admin");$("role").options[1].text=T("teacher");
+ $("appTitle").textContent=T("title");$("sHours").textContent=T("hours");$("sSessions").textContent=T("sessions");$("sGross").textContent=T("gross");$("sNet").textContent=T("net");
+ $("orgHeading").textContent=T("org");$("orgNameLabel").textContent=T("orgName");$("levelLabel").textContent=T("level");$("rateLabel").textContent=T("rate");$("percentLabel").textContent=T("percent");$("saveOrgBtn").textContent=T("addOrg");
+ $("entryHeading").textContent=T("entry");$("chooseOrgLabel").textContent=T("choose");$("dateLabel").textContent=T("date");$("hoursLabel").textContent=T("workHours");$("sessionsLabel").textContent=T("workSessions");$("overrideLabel").textContent=T("override");$("noteLabel").textContent=T("note");$("addWorkBtn").textContent=T("addWork");
+ $("historyHeading").textContent=T("history");$("monthLabel").textContent=T("month");$("filterLevelLabel").textContent=T("filterLevel");$("exportBtn").textContent=T("export");$("backupBtn").textContent=T("backup");$("restoreBtn").textContent=T("restore");$("demoNotice").textContent=T("demo");$("calcHint").textContent=T("hint");
+ const old=$("workOrg").value;
+ $("workOrg").innerHTML=orgs.map(o=>`<option value="${o.id}">${esc(o.name)} — ${o.level} — ${money(o.rate)} DH/h (${o.percent}%)</option>`).join("");
+ if(orgs.some(o=>String(o.id)===old))$("workOrg").value=old;
+ $("orgList").innerHTML=orgs.map(o=>`<div class="item"><b>${esc(o.name)}</b> <span class="tag">${o.level}</span><div class="small">${money(o.rate)} DH/h · ${o.percent}%</div><button class="danger" onclick="removeOrg(${o.id})">${T("delete")}</button></div>`).join("");
+ const month=$("monthFilter").value,level=$("levelFilter").value;
+ const list=works.filter(w=>(!month||w.date.startsWith(month))&&(!level||w.level===level));
+ const sum=(key)=>list.reduce((s,w)=>s+Number(w[key]||0),0);
+ $("totalHours").textContent=money(sum("hours"));$("totalSessions").textContent=sum("sessions");
+ $("totalGross").textContent=money(sum("gross"))+" DH";$("totalNet").textContent=money(sum("net"))+" DH";
+ $("recordsCount").textContent=list.length;
+ $("records").innerHTML=list.slice().sort((a,b)=>b.date.localeCompare(a.date)||b.id-a.id).map(w=>`<tr><td>${esc(w.date)}</td><td>${esc(w.orgName)}</td><td>${esc(w.level)}</td><td>${w.sessions}</td><td>${money(w.hours)}</td><td>${money(w.gross)}</td><td>${w.percent}%</td><td><b>${money(w.net)}</b></td><td><button class="danger" style="width:auto;padding:7px 10px;margin:0" onclick="removeWork(${w.id})">${T("delete")}</button></td></tr>`).join("")||`<tr><td colspan="9" class="muted">${T("empty")}</td></tr>`;
+ const headers={thDate:T("date"),thOrg:T("choose"),thLevel:T("level"),thSessions:T("workSessions"),thHours:T("workHours"),thGross:T("grossShort"),thPercent:T("percent"),thNet:T("netShort"),thAction:lang==="ar"?"إجراء":"Action"};
+ Object.entries(headers).forEach(([id,v])=>$(id).textContent=v);
+}
+function exportCSV(){
+ const rows=[[T("date"),T("choose"),T("level"),T("workSessions"),T("workHours"),T("rate"),T("gross"),T("percent"),T("net"),T("note")],...works.map(w=>[w.date,w.orgName,w.level,w.sessions,w.hours,w.rate,w.gross,w.percent,w.net,w.note||""])];
+ const csv="\uFEFF"+rows.map(r=>r.map(x=>'"'+String(x??"").replace(/"/g,'""')+'"').join(";")).join("\r\n");
+ const a=document.createElement("a"),url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));a.href=url;a.download="gestion-interventions.csv";a.click();URL.revokeObjectURL(url)
+}
+function backupData(){
+ const data={version:2,exportedAt:new Date().toISOString(),orgs,works};
+ const a=document.createElement("a"),url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:"application/json"}));a.href=url;a.download="gestion-interventions-backup.json";a.click();URL.revokeObjectURL(url);alert(T("saved"))
+}
+function restoreData(e){
+ const file=e.target.files[0];if(!file)return;const reader=new FileReader();
+ reader.onload=()=>{try{const d=JSON.parse(reader.result);if(!Array.isArray(d.orgs)||!Array.isArray(d.works))throw new Error();orgs=d.orgs;works=d.works;save();render();alert(T("restored"))}catch(err){alert("Fichier de sauvegarde invalide")}e.target.value=""};reader.readAsText(file)
+}
+render();
+</script>
+</body>
+</html>
