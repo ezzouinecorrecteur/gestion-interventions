@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#172554">
+<title>Gestion des interventions — Prof Ezzouine Mohamed</title>
+<style>
+:root{--navy:#172554;--blue:#1d4ed8;--bg:#f3f6fb;--muted:#64748b;--line:#e2e8f0;--green:#15803d;--red:#b91c1c;--orange:#b45309}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font-family:Arial,Tahoma,sans-serif;color:#172033}
+header{background:linear-gradient(120deg,#172554,#1d4ed8);color:white;padding:20px 16px;text-align:center}header h1{font-size:22px;margin:0 0 7px}header p{margin:0;color:#dbeafe}
+main{max-width:1100px;margin:18px auto;padding:0 13px}.card{background:white;border:1px solid var(--line);border-radius:14px;padding:16px;margin:13px 0;box-shadow:0 3px 12px #0f172a0a}
+h2{font-size:18px;margin:0 0 13px;color:var(--blue)}h3{font-size:15px;margin:12px 0 8px;color:var(--navy)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(185px,1fr));gap:11px}.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin:12px 0}
+.stat{background:#eff6ff;border-radius:12px;padding:13px;text-align:center}.stat span{font-size:13px;color:#475569}.stat strong{display:block;font-size:21px;margin-top:7px;color:var(--navy)}
+label{display:block;font-size:13px;font-weight:bold;margin:7px 0 5px}input,select,textarea,button{font:inherit;width:100%;padding:11px;border:1px solid #cbd5e1;border-radius:8px;background:white}textarea{min-height:70px;resize:vertical}
+button{border:0;background:var(--blue);color:white;font-weight:bold;cursor:pointer;margin-top:9px}button.secondary{background:#475569}button.danger{background:var(--red)}button.light{background:#e2e8f0;color:#172033}button.green{background:var(--green)}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.row>*{flex:1}.item{padding:11px 0;border-bottom:1px solid var(--line)}.item:last-child{border:0}
+.small{font-size:12px;color:var(--muted)}.tag{display:inline-block;background:#dbeafe;color:#1e40af;padding:4px 8px;border-radius:20px;font-size:12px}
+.hidden{display:none!important}.notice{background:#fff7ed;border:1px solid #fed7aa;color:#9a3412;padding:10px;border-radius:9px;font-size:13px;line-height:1.6}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap}.toolbar button{width:auto;min-width:110px}.tabs{display:flex;gap:7px;flex-wrap:wrap;margin:12px 0}.tabs button{width:auto;margin:0;background:#e2e8f0;color:#172033}.tabs button.active{background:var(--blue);color:white}
+table{width:100%;border-collapse:collapse;font-size:13px;min-width:650px}th,td{padding:9px;border-bottom:1px solid var(--line);text-align:start}th{background:#eff6ff;color:#1e3a8a}.tablewrap{overflow:auto}
+.muted{color:var(--muted)}.roleline{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}.pill{display:inline-block;padding:3px 8px;border-radius:15px;font-size:12px;background:#dcfce7;color:#166534}.pill.no{background:#fee2e2;color:#991b1b}
+footer{text-align:center;color:var(--muted);font-size:12px;padding:18px}
+@media(max-width:560px){header h1{font-size:19px}.card{padding:13px}.toolbar button{flex:1}}
+</style></head>
+<body>
+<header><h1>تدبير حصص التدريس والتدخلات</h1><p>Prof Ezzouine Mohamed</p></header>
+<main>
+<section class="card">
+ <div class="grid">
+  <div><label>اللغة / Langue</label><select id="lang"><option value="ar">العربية</option><option value="fr">Français</option></select></div>
+  <div><label>نوع الحساب / Profil</label><select id="role"><option value="admin">المدير</option><option value="teacher">الأستاذ</option></select></div>
+  <div id="scopeBox"><label>المؤسسة / المركز المعروض</label><select id="scopeOrg"></select></div>
+ </div>
+ <p class="notice">نسخة محلية تعمل دون إنترنت على هذا الجهاز، وتحفظ البيانات في المتصفح. اختيار الدور وتحديد المؤسسة هنا لتنظيم العرض فقط، وليس تسجيل دخول آمناً. عزل حسابات المديرين فعلياً بين أجهزة مختلفة وحماية البيانات يتطلب خادماً وقاعدة بيانات؛ لا تضع بيانات حساسة في هذه النسخة التجريبية.</p>
+</section>
+
+<section class="stats">
+ <div class="stat"><span>عدد الحصص</span><strong id="sCount">0</strong></div>
+ <div class="stat"><span>مداخيل نظام الحصص</span><strong id="sSessionGross">0 DH</strong></div>
+ <div class="stat"><span>مستحق الأستاذ — الحصص</span><strong id="sSessionTeacher">0 DH</strong></div>
+ <div class="stat"><span>مستحق الإدارة — الحصص</span><strong id="sSessionAdmin">0 DH</strong></div>
+ <div class="stat"><span>مجموع الساعات</span><strong id="sHours">0</strong></div>
+ <div class="stat"><span>مداخيل نظام الساعات</span><strong id="sHourGross">0 DH</strong></div>
+ <div class="stat"><span>مستحق الأستاذ — الساعات</span><strong id="sHourTeacher">0 DH</strong></div>
+</section>
+
+<div class="tabs">
+ <button class="active" data-tab="recordsTab">التسجيل والسجل</button><button data-tab="studentsTab">التلاميذ والواجبات</button><button data-tab="orgTab" id="orgTabBtn">المؤسسات والمراكز</button><button data-tab="reportsTab">التقارير والنسخ الاحتياطي</button>
+</div>
+
+<section class="card tab" id="recordsTab">
+ <h2>تسجيل تدخل جديد</h2>
+ <div class="grid">
+  <div><label>نوع النظام</label><select id="workType"><option value="session">نظام الحصص</option><option value="hour">نظام الساعات</option></select></div>
+  <div><label>المؤسسة / المركز</label><select id="workOrg"></select></div>
+  <div><label>الأستاذ</label><input id="teacherName" placeholder="اسم الأستاذ"></div>
+  <div><label>التاريخ</label><input type="date" id="workDate"></div>
+  <div id="sessionFields"><label>عدد الحصص</label><input type="number" id="sessionCount" min="1" step="1" value="1"></div>
+  <div id="hourFields" class="hidden"><label>عدد الساعات</label><input type="number" id="hourCount" min="0.25" step="0.25" value="1"></div>
+  <div><label>ملاحظة</label><input id="workNote" placeholder="اختياري"></div>
+ </div>
+ <p class="notice" id="typeHint">نظام الحصص: مبلغ الحصة × عدد الحصص، ثم تقسيم المبلغ حسب نسبة الأستاذ والإدارة المحددة للمؤسسة.</p>
+ <button id="addWorkBtn">تسجيل التدخل</button>
+ <hr style="border:0;border-top:1px solid var(--line);margin:18px 0">
+ <div class="roleline"><h2 style="margin:0">سجل التدخلات</h2><span class="tag" id="recordCount">0</span></div>
+ <div class="grid">
+  <div><label>الشهر</label><input type="month" id="monthFilter"></div>
+  <div><label>نوع النظام</label><select id="typeFilter"><option value="">الكل</option><option value="session">نظام الحصص</option><option value="hour">نظام الساعات</option></select></div>
+ </div>
+ <div class="tablewrap"><table><thead><tr><th>التاريخ</th><th>النظام</th><th>المؤسسة</th><th>الأستاذ</th><th>العدد</th><th>المبلغ الإجمالي</th><th>الأستاذ</th><th>الإدارة</th><th>إجراء</th></tr></thead><tbody id="records"></tbody></table></div>
+</section>
+
+<section class="card tab hidden" id="studentsTab">
+ <h2>لائحة التلاميذ والواجبات الشهرية</h2>
+ <div class="grid">
+  <div><label>اسم التلميذ</label><input id="studentName" placeholder="الاسم الكامل"></div>
+  <div><label>المؤسسة / المركز</label><select id="studentOrg"></select></div>
+  <div><label>المستوى</label><select id="studentLevel"><option>1AC</option><option>2AC</option><option>3AC</option><option>TC</option><option>1BAC</option><option>2BAC</option></select></div>
+  <div><label>الواجب الشهري (DH)</label><input id="studentFee" type="number" min="0" step="0.01"></div>
+  <div><label>هاتف الولي</label><input id="guardianPhone" type="tel" placeholder="اختياري"></div>
+  <div><label>الشهر المعني</label><input id="feeMonth" type="month"></div>
+  <div><label>حالة الأداء</label><select id="feeStatus"><option value="unpaid">غير مؤدى</option><option value="paid">مؤدى</option><option value="partial">أداء جزئي</option></select></div>
+  <div><label>ملاحظات / إضافات</label><input id="studentNotes" placeholder="ملاحظات إضافية"></div>
+ </div>
+ <button id="addStudentBtn">إضافة التلميذ</button>
+ <div class="grid" style="margin-top:12px"><div><label>تصفية حسب الشهر</label><input type="month" id="studentMonth"></div><div><label>بحث بالاسم</label><input id="studentSearch" placeholder="اسم التلميذ"></div></div>
+ <div class="tablewrap"><table><thead><tr><th>التلميذ</th><th>المؤسسة</th><th>المستوى</th><th>الواجب</th><th>الشهر</th><th>الأداء</th><th>هاتف الولي</th><th>ملاحظات</th><th>إجراء</th></tr></thead><tbody id="students"></tbody></table></div>
+</section>
+
+<section class="card tab hidden" id="orgTab">
+ <h2>إعداد المؤسسات والمراكز</h2>
+ <div class="grid">
+  <div><label>اسم المؤسسة / المركز</label><input id="orgName" placeholder="اسم المؤسسة"></div>
+  <div><label>ثمن الحصة (DH)</label><input id="sessionPrice" type="number" min="0" step="0.01"></div>
+  <div><label>ثمن الساعة (DH)</label><input id="hourPrice" type="number" min="0" step="0.01"></div>
+  <div><label>نسبة الأستاذ في نظام الحصص (%)</label><input id="teacherPercent" type="number" min="0" max="100" step="0.1" value="70"></div>
+ </div>
+ <p class="small">نسبة الإدارة في نظام الحصص تُحسب تلقائياً: 100% ناقص نسبة الأستاذ. أما نظام الساعات فالأستاذ يأخذ 100% ولا توجد نسبة للإدارة.</p>
+ <button id="addOrgBtn">إضافة المؤسسة / المركز</button><div id="orgList"></div>
+</section>
+
+<section class="card tab hidden" id="reportsTab">
+ <h2>التقارير والنسخ الاحتياطي</h2>
+ <p class="small">التقارير تحترم المؤسسة المحددة في أعلى التطبيق. يمكن حفظ نسخة من البيانات واسترجاعها على هذا الجهاز.</p>
+ <div class="toolbar"><button class="secondary" id="exportBtn">تصدير سجل التدخلات CSV</button><button class="light" id="backupBtn">تحميل نسخة احتياطية</button><button class="light" id="restoreBtn">استرجاع نسخة احتياطية</button><input class="hidden" id="restoreFile" type="file" accept="application/json"></div>
+ <div class="toolbar"><button class="green" id="printBtn">طباعة التقرير</button></div>
+</section>
+</main>
+<footer>Gestion des interventions — Prof Ezzouine Mohamed · Fonctionnement local hors ligne</footer>
+<script>
+(()=> {
+const $=id=>document.getElementById(id), KEY='giezzouine_v3';
+let data={orgs:[],works:[],students:[]};
+try{const old=JSON.parse(localStorage.getItem(KEY)||'null');if(old)data=old;else{
+ const oo=JSON.parse(localStorage.getItem('gi_orgs_v2')||'[]'), ww=JSON.parse(localStorage.getItem('gi_works_v2')||'[]');
+ data.orgs=oo.map(o=>({id:o.id,name:o.name,sessionPrice:0,hourPrice:Number(o.rate)||0,teacherPercent:100}));
+ data.works=ww.map(w=>({id:w.id,orgId:w.orgId,orgName:w.orgName,teacher:w.teacher||'',date:w.date,type:'hour',quantity:Number(w.hours)||0,unitPrice:Number(w.rate)||0,gross:Number(w.gross)||0,teacherAmount:Number(w.gross)||0,adminAmount:0,note:w.note||''}));
+ }}catch(e){}
+ let role='admin',scope='all';
+ const today=()=>{let d=new Date();return new Date(d-d.getTimezoneOffset()*60000).toISOString().slice(0,10)};
+ const month=()=>today().slice(0,7);
+ $('workDate').value=today();$('monthFilter').value=month();$('feeMonth').value=month();$('studentMonth').value=month();
+ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const money=n=>Number(n||0).toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2});
+ const save=()=>localStorage.setItem(KEY,JSON.stringify(data));
+ const orgById=id=>data.orgs.find(o=>String(o.id)===String(id));
+ const activeOrgs=()=>role==='teacher'?(scope==='all'?data.orgs:data.orgs.filter(o=>String(o.id)===scope)):data.orgs;
+ const visibleWorks=()=>data.works.filter(w=>scope==='all'||String(w.orgId)===scope);
+ const visibleStudents=()=>data.students.filter(s=>scope==='all'||String(s.orgId)===scope);
+ function fillSelects(){
+  const opts=activeOrgs().map(o=>`<option value="${o.id}">${esc(o.name)}</option>`).join('');
+  ['workOrg','studentOrg'].forEach(id=>{let old=$(id).value;$(id).innerHTML=opts;if([...$(id).options].some(x=>x.value===old))$(id).value=old});
+  $('scopeOrg').innerHTML='<option value="all">جميع المؤسسات (عرض المدير)</option>'+data.orgs.map(o=>`<option value="${o.id}">${esc(o.name)}</option>`).join('');
+  $('scopeOrg').value=scope;
+ }
+ function renderOrgs(){
+  $('orgList').innerHTML=data.orgs.map(o=>`<div class="item"><b>${esc(o.name)}</b><div class="small">ثمن الحصة: ${money(o.sessionPrice)} DH · ثمن الساعة: ${money(o.hourPrice)} DH · الأستاذ في الحصص: ${o.teacherPercent}% · الإدارة: ${100-o.teacherPercent}%</div><button class="danger" style="width:auto" data-del-org="${o.id}">حذف المؤسسة</button></div>`).join('')||'<p class="muted">لا توجد مؤسسات بعد.</p>';
+ }
+ function renderWorks(){
+  const m=$('monthFilter').value,t=$('typeFilter').value;
+  const list=visibleWorks().filter(w=>(!m||w.date.startsWith(m))&&(!t||w.type===t));
+  const sess=list.filter(w=>w.type==='session'),hrs=list.filter(w=>w.type==='hour');
+  const sum=(a,k)=>a.reduce((s,w)=>s+Number(w[k]||0),0);
+  $('sCount').textContent=sum(sess,'quantity');$('sSessionGross').textContent=money(sum(sess,'gross'))+' DH';
+  $('sSessionTeacher').textContent=money(sum(sess,'teacherAmount'))+' DH';$('sSessionAdmin').textContent=money(sum(sess,'adminAmount'))+' DH';
+  $('sHours').textContent=money(sum(hrs,'quantity'));$('sHourGross').textContent=money(sum(hrs,'gross'))+' DH';$('sHourTeacher').textContent=money(sum(hrs,'teacherAmount'))+' DH';
+  $('recordCount').textContent=list.length;
+  $('records').innerHTML=list.slice().sort((a,b)=>b.date.localeCompare(a.date)||b.id-a.id).map(w=>`<tr><td>${esc(w.date)}</td><td>${w.type==='session'?'الحصص':'الساعات'}</td><td>${esc(w.orgName)}</td><td>${esc(w.teacher)}</td><td>${money(w.quantity)} ${w.type==='session'?'حصة':'ساعة'}</td><td>${money(w.gross)} DH</td><td>${money(w.teacherAmount)} DH</td><td>${money(w.adminAmount)} DH</td><td><button class="danger" style="width:auto;margin:0;padding:7px" data-del-work="${w.id}">حذف</button></td></tr>`).join('')||'<tr><td colspan="9" class="muted">لا توجد تسجيلات.</td></tr>';
+ }
+ function renderStudents(){
+  const m=$('studentMonth').value,q=$('studentSearch').value.trim().toLowerCase();
+  const list=visibleStudents().filter(s=>(!m||s.month===m)&&(!q||s.name.toLowerCase().includes(q)));
+  $('students').innerHTML=list.map(s=>`<tr><td>${esc(s.name)}</td><td>${esc(s.orgName)}</td><td>${esc(s.level)}</td><td>${money(s.fee)} DH</td><td>${esc(s.month)}</td><td><span class="pill ${s.status==='paid'?'':'no'}">${s.status==='paid'?'مؤدى':s.status==='partial'?'جزئي':'غير مؤدى'}</span></td><td>${esc(s.phone)}</td><td>${esc(s.notes)}</td><td><button class="danger" style="width:auto;margin:0;padding:7px" data-del-student="${s.id}">حذف</button></td></tr>`).join('')||'<tr><td colspan="9" class="muted">لا يوجد تلاميذ مسجلون.</td></tr>';
+ }
+ function render(){fillSelects();renderOrgs();renderWorks();renderStudents();$('orgTabBtn').classList.toggle('hidden',role!=='admin');$('orgTab').classList.toggle('hidden',role!=='admin'&&!$('orgTab').classList.contains('active'))}
+ $('workType').addEventListener('change',()=>{let s=$('workType').value==='session';$('sessionFields').classList.toggle('hidden',!s);$('hourFields').classList.toggle('hidden',s);$('typeHint').textContent=s?'نظام الحصص: ثمن الحصة × عدد الحصص، ثم تقسيم المبلغ حسب نسبة الأستاذ والإدارة المحددة للمؤسسة.':'نظام الساعات: ثمن الساعة × عدد الساعات؛ الأستاذ يأخذ المبلغ كاملاً 100% ولا توجد نسبة للإدارة.'});
+ $('addOrgBtn').onclick=()=>{let name=$('orgName').value.trim(),sp=Number($('sessionPrice').value),hp=Number($('hourPrice').value),tp=Number($('teacherPercent').value);if(!name||sp<0||hp<0||!Number.isFinite(sp)||!Number.isFinite(hp)||tp<0||tp>100||!Number.isFinite(tp)){alert('يرجى إدخال بيانات صحيحة.');return}if(data.orgs.some(o=>o.name.toLowerCase()===name.toLowerCase())){alert('المؤسسة مسجلة من قبل.');return}data.orgs.push({id:Date.now(),name,sessionPrice:sp,hourPrice:hp,teacherPercent:tp});save();$('orgName').value='';$('sessionPrice').value='';$('hourPrice').value='';$('teacherPercent').value='70';render()};
+ $('addWorkBtn').onclick=()=>{let o=orgById($('workOrg').value),type=$('workType').value,q=Number(type==='session'?$ ('sessionCount').value:$('hourCount').value),date=$('workDate').value,teacher=$('teacherName').value.trim();if(!o||!date||!teacher||!Number.isFinite(q)||q<=0||(type==='session'&&!Number.isInteger(q))){alert('يرجى اختيار المؤسسة وإدخال الأستاذ والتاريخ والعدد بشكل صحيح.');return}let unit=type==='session'?Number(o.sessionPrice):Number(o.hourPrice);if(unit<=0){alert('حدد ثمن هذا النظام في إعدادات المؤسسة أولاً.');return}let gross=q*unit,tp=type==='session'?Number(o.teacherPercent):100,ta=gross*tp/100,aa=type==='session'?gross-ta:0;data.works.push({id:Date.now(),orgId:o.id,orgName:o.name,teacher,date,type,quantity:q,unitPrice:unit,gross,teacherAmount:ta,adminAmount:aa,note:$('workNote').value.trim()});save();$('workNote').value='';render()};
+ $('addStudentBtn').onclick=()=>{let o=orgById($('studentOrg').value),name=$('studentName').value.trim(),fee=Number($('studentFee').value),m=$('feeMonth').value;if(!o||!name||!Number.isFinite(fee)||fee<0||!m){alert('يرجى إدخال اسم التلميذ والمؤسسة والواجب والشهر.');return}data.students.push({id:Date.now(),orgId:o.id,orgName:o.name,name,level:$('studentLevel').value,fee,month:m,status:$('feeStatus').value,phone:$('guardianPhone').value.trim(),notes:$('studentNotes').value.trim()});save();['studentName','studentFee','guardianPhone','studentNotes'].forEach(id=>$(id).value='');render()};
+ document.addEventListener('click',e=>{let b=e.target.closest('button');if(!b)return;if(b.dataset.delWork){if(confirm('حذف هذا التسجيل؟')){data.works=data.works.filter(w=>String(w.id)!==b.dataset.delWork);save();render()}}if(b.dataset.delStudent){if(confirm('حذف هذا التلميذ؟')){data.students=data.students.filter(s=>String(s.id)!==b.dataset.delStudent);save();render()}}if(b.dataset.delOrg){let id=b.dataset.delOrg;if(data.works.some(w=>String(w.orgId)===id)||data.students.some(s=>String(s.orgId)===id)){alert('لا يمكن حذف مؤسسة مرتبطة بتسجيلات أو تلاميذ.');return}if(confirm('حذف المؤسسة؟')){data.orgs=data.orgs.filter(o=>String(o.id)!==id);if(scope===id)scope='all';save();render()}}});
+ document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('hidden',x.id!==b.dataset.tab))});
+ $('role').onchange=()=>{role=$('role').value;if(role==='teacher'&&scope==='all'&&data.orgs.length)scope=String(data.orgs[0].id);render()};
+ $('scopeOrg').onchange=()=>{scope=$('scopeOrg').value;render()};
+ ['monthFilter','typeFilter'].forEach(id=>$(id).onchange=renderWorks);['studentMonth','studentSearch'].forEach(id=>$(id).oninput=renderStudents);
+ $('lang').onchange=()=>{document.documentElement.lang=$('lang').value;document.documentElement.dir=$('lang').value==='ar'?'rtl':'ltr'};
+ function download(name,content,type){let blob=new Blob([content],{type}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
+ $('backupBtn').onclick=()=>download('gestion-interventions-backup.json',JSON.stringify(data,null,2),'application/json');
+ $('restoreBtn').onclick=()=>$('restoreFile').click();
+ $('restoreFile').onchange=e=>{let f=e.target.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{try{let d=JSON.parse(r.result);if(!Array.isArray(d.orgs)||!Array.isArray(d.works)||!Array.isArray(d.students))throw 0;data=d;save();render();alert('تم استرجاع النسخة بنجاح.')}catch(_){alert('ملف النسخة الاحتياطية غير صالح.')}e.target.value=''};r.readAsText(f)};
+ $('exportBtn').onclick=()=>{let rows=[['التاريخ','النظام','المؤسسة','الأستاذ','العدد','ثمن الوحدة','الإجمالي','مستحق الأستاذ','مستحق الإدارة','ملاحظة'],...visibleWorks().map(w=>[w.date,w.type==='session'?'الحصص':'الساعات',w.orgName,w.teacher,w.quantity,w.unitPrice,w.gross,w.teacherAmount,w.adminAmount,w.note])];let csv='\uFEFF'+rows.map(r=>r.map(x=>'"'+String(x??'').replace(/"/g,'""')+'"').join(';')).join('\r\n');download('interventions.csv',csv,'text/csv;charset=utf-8')};
+ $('printBtn').onclick=()=>window.print();
+ render();
+})();
+</script></body></html>
